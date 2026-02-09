@@ -1,6 +1,7 @@
 package acr.browser.lightning.utils;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
@@ -41,6 +42,14 @@ public class IntentUtils {
         } catch (URISyntaxException ex) {
             Log.w("Browser", "Bad URI " + url + ": " + ex.getMessage());
             return false;
+        }
+
+        try {
+            // If we can just launch an activity, why try to resolve one?
+            mActivity.startActivity(intent);
+            return true;
+        } catch (ActivityNotFoundException ex) {
+            // Nothing to do
         }
 
         intent.addCategory(Intent.CATEGORY_BROWSABLE);
