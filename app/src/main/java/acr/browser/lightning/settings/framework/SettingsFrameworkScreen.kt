@@ -91,6 +91,15 @@ fun SettingsFrameworkScreen(
             current.startActivity(Intent(Intent.ACTION_VIEW, webLink.toUri()))
         }
     }
+    state.launchIntent?.let { intent ->
+        val launcher =
+            rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                presenter.onEvent(SettingsFrameworkUiEvent.IntentResult(it.resultCode))
+            }
+        LaunchedEffect(intent) {
+            launcher.launch(intent)
+        }
+    }
     Scaffold(
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)

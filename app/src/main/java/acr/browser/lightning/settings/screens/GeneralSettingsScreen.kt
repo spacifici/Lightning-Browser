@@ -20,10 +20,17 @@ import acr.browser.lightning.settings.framework.SettingsSnackBarState
 import acr.browser.lightning.settings.framework.ToggleState
 import acr.browser.lightning.useragent.UserAgentChoice
 import acr.browser.lightning.utils.FileUtils
+import acr.browser.lightning.utils.canRequestBrowserRole
+import acr.browser.lightning.utils.createDefaultAppsSettingsIntent
+import acr.browser.lightning.utils.createDefaultBrowserIntent
+import acr.browser.lightning.utils.isDefaultBrowser
+import android.app.Activity
+import android.app.Application
 import android.webkit.URLUtil
 import javax.inject.Inject
 
 class GeneralSettingsScreen @Inject constructor(
+    private val application: Application,
     private val resourceProvider: ResourceProvider,
     private val userPreferencesDataStore: UserPreferencesDataStore,
     private val searchEngineProvider: SearchEngineProvider,
@@ -31,6 +38,35 @@ class GeneralSettingsScreen @Inject constructor(
     fun createSettingsFrameworkState(): SettingsFrameworkState = SettingsFrameworkState(
         title = resourceProvider.stringResource(R.string.settings_general),
         content = listOf(
+            ClickableState(
+                title = resourceProvider.stringResource(R.string.settings_default_browser),
+                summary = {
+                    resourceProvider.stringResource(
+                        if (application.isDefaultBrowser()) {
+                            R.string.settings_default_browser_yes
+                        } else {
+                            R.string.settings_default_browser_no
+                        }
+                    )
+                },
+                onClick = ClickableOnClick.LaunchIntent(
+                    produceIntent = { application.createDefaultBrowserIntent() },
+                    onResult = { resultCode ->
+                        // After the user declines the role dialog twice, the system cancels further
+                        // requests without showing anything, so fall back to the system settings.
+                        if (resultCode != Activity.RESULT_OK &&
+                            application.canRequestBrowserRole() &&
+                            !application.isDefaultBrowser()
+                        ) {
+                            ClickableOnClick.LaunchIntent(
+                                produceIntent = { application.createDefaultAppsSettingsIntent() }
+                            )
+                        } else {
+                            null
+                        }
+                    }
+                )
+            ),
             ToggleState(
                 title = resourceProvider.stringResource(R.string.block),
                 isChecked = { userPreferencesDataStore.blockImagesEnabled.get() },

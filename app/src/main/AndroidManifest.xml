@@ -29,6 +29,13 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <!-- Lets the app check that the system's default apps settings screen exists. -->
+    <queries>
+        <intent>
+            <action android:name="android.settings.MANAGE_DEFAULT_APPS_SETTINGS" />
+        </intent>
+    </queries>
+
     <application
         android:name=".BrowserApp"
         android:allowBackup="true"

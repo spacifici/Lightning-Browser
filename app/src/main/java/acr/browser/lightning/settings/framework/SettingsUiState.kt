@@ -1,5 +1,6 @@
 package acr.browser.lightning.settings.framework
 
+import android.content.Intent
 import android.graphics.Bitmap
 
 sealed interface SettingsOption
@@ -54,6 +55,7 @@ data class SettingsUiState(
     val chooseFile: String? = null,
     val createFile: String? = null,
     val webLink: String? = null,
+    val launchIntent: Intent? = null,
 ) {
     sealed interface Content {
         data object Loading : Content

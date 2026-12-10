@@ -2,6 +2,7 @@ package acr.browser.lightning.settings.framework
 
 import acr.browser.lightning.settings.navigation.SettingsNavigation
 import acr.browser.lightning.settings.navigation.SettingsNavigator
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -75,6 +76,16 @@ sealed interface ClickableOnClick {
         val url: String
     ) : ClickableOnClick
 
+    /**
+     * Launches an [Intent] for a result. When the launched screen returns, [onResult] receives its
+     * result code and may return a follow-up action; otherwise the settings are refreshed, so
+     * summaries can reflect any change made there.
+     */
+    class LaunchIntent(
+        val produceIntent: suspend () -> Intent,
+        val onResult: suspend (resultCode: Int) -> ClickableOnClick? = { null },
+    ) : ClickableOnClick
+
     class Snackbar(
         val produceState: suspend () -> SettingsSnackBarState
     ) : ClickableOnClick
@@ -98,6 +109,8 @@ sealed interface SettingsFrameworkUiEvent {
     data class TextSizeChosen(val textSize: Int?) : SettingsFrameworkUiEvent
 
     data object SnackbarDismissed : SettingsFrameworkUiEvent
+
+    data class IntentResult(val resultCode: Int) : SettingsFrameworkUiEvent
 }
 
 class SettingsFrameworkPresenter(
@@ -139,6 +152,7 @@ class SettingsFrameworkPresenter(
         chooseFile: String? = null,
         createFile: String? = null,
         webLink: String? = null,
+        launchIntent: Intent? = null,
     ): SettingsUiState = state.value.copy(
         content = SettingsUiState.Content.Actual(
             entries = content.map {
@@ -166,6 +180,7 @@ class SettingsFrameworkPresenter(
         chooseFile = chooseFile,
         createFile = createFile,
         webLink = webLink,
+        launchIntent = launchIntent,
     )
 
     private suspend fun ClickableOnClick.asUiState(): SettingsUiState {
@@ -207,6 +222,11 @@ class SettingsFrameworkPresenter(
             }
 
             is ClickableOnClick.WebLink -> settingsFrameworkState.asUiState(webLink = this.url)
+
+            is ClickableOnClick.LaunchIntent -> {
+                pendingActionState.emit(this)
+                settingsFrameworkState.asUiState(launchIntent = produceIntent())
+            }
 
             is ClickableOnClick.TextSize -> {
                 pendingActionState.emit(this)
@@ -258,6 +278,12 @@ class SettingsFrameworkPresenter(
 
                     SettingsFrameworkUiEvent.Initialize -> settingsFrameworkState.asUiState()
                     SettingsFrameworkUiEvent.SnackbarDismissed -> state.value.copy(ephemeral = null)
+                    is SettingsFrameworkUiEvent.IntentResult -> {
+                        val pendingAction = pendingActionState.value
+                        require(pendingAction is ClickableOnClick.LaunchIntent)
+                        pendingAction.onResult(event.resultCode)?.asUiState()
+                            ?: settingsFrameworkState.asUiState()
+                    }
 
                     is SettingsFrameworkUiEvent.Toggle -> {
                         val actual = settingsFrameworkState.content[event.index]

@@ -228,6 +228,13 @@
     <string name="message_bookmark_added">Bookmark added.</string>
     <string name="title_chooser">Choose a file</string>
     <string name="settings_general">General Settings</string>
+    <string name="settings_default_browser">Set as default browser</string>
+    <string name="settings_default_browser_yes">Lightning is your default browser</string>
+    <string name="settings_default_browser_no">Open links from other apps in Lightning</string>
+    <string name="dialog_default_browser_title">Make Lightning your default browser?</string>
+    <string name="dialog_default_browser_message">Links you tap in other apps will open in Lightning.</string>
+    <string name="dialog_default_browser_positive">Open settings</string>
+    <string name="dialog_default_browser_negative">Not now</string>
     <string name="settings_display">Display Settings</string>
     <string name="settings_privacy">Privacy Settings</string>
     <string name="settings_about">About</string>

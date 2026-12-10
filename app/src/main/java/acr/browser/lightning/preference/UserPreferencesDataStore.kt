@@ -508,6 +508,15 @@ class UserPreferencesDataStore @Inject constructor(
         defaultValue = buildInfo.defaultIcon()
     )
 
+    /**
+     * True once the user has been asked, on first start, to make this app the default browser.
+     */
+    val defaultBrowserPromptShown: NonNullPreferenceStore<Boolean> = NonNullPreferenceStore(
+        key = booleanPreferencesKey(DEFAULT_BROWSER_PROMPT_SHOWN),
+        dataStore = dataStore,
+        defaultValue = false
+    )
+
     companion object {
         private const val FILE_NAME = "settings"
     }
@@ -558,3 +567,4 @@ private const val HOSTS_REMOTE_FILE = "hostsRemoteFile"
 private const val OPEN_AVAILABLE_APPS = "openAvailableApps"
 private const val LIMIT_ACTIVE_TABS = "limitActiveTabs"
 private const val BROWSER_ICON = "browserIcon"
+private const val DEFAULT_BROWSER_PROMPT_SHOWN = "defaultBrowserPromptShown"

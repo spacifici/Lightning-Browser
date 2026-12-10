@@ -2,6 +2,7 @@ package acr.browser.lightning.browser
 
 import acr.browser.lightning.BrowserUiEvent
 import acr.browser.lightning.IncognitoBrowserActivity
+import acr.browser.lightning.R
 import acr.browser.lightning.ThemableActivity
 import acr.browser.lightning.browser.keys.KeyEventAdapter
 import acr.browser.lightning.browser.search.IntentExtractor
@@ -9,7 +10,11 @@ import acr.browser.lightning.browser.tab.TabPager
 import acr.browser.lightning.browser.ui.TabConfiguration
 import acr.browser.lightning.compose.BrowserTheme
 import acr.browser.lightning.di.injector
+import acr.browser.lightning.preference.UserPreferencesDataStore
 import acr.browser.lightning.search.SuggestionsModel
+import acr.browser.lightning.utils.canRequestBrowserRole
+import acr.browser.lightning.utils.createDefaultBrowserIntent
+import acr.browser.lightning.utils.isDefaultBrowser
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -19,14 +24,17 @@ import android.widget.FrameLayout
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -40,6 +48,13 @@ abstract class BrowserActivity : ThemableActivity(), BrowserContract.View {
     private val launcher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { presenter.onEvent(BrowserUiEvent.FileChooserResult(it)) }
+
+    private val defaultBrowserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { }
+
+    @Inject
+    internal lateinit var userPreferencesDataStore: UserPreferencesDataStore
 
     @Inject
     internal lateinit var keyEventAdapter: KeyEventAdapter
@@ -109,6 +124,34 @@ abstract class BrowserActivity : ThemableActivity(), BrowserContract.View {
 
         onBackPressedDispatcher.addCallback {
             presenter.onEvent(BrowserUiEvent.NavigateBack)
+        }
+
+        if (savedInstanceState == null && this !is IncognitoBrowserActivity) {
+            lifecycleScope.launch { maybePromptForDefaultBrowser() }
+        }
+    }
+
+    /**
+     * Asks the user, once on first start, to make this app the default browser.
+     */
+    private suspend fun maybePromptForDefaultBrowser() {
+        val promptShown = userPreferencesDataStore.defaultBrowserPromptShown
+        if (promptShown.get() || isDefaultBrowser()) {
+            return
+        }
+        promptShown.set(true)
+        if (canRequestBrowserRole()) {
+            // The system role dialog already explains the choice, so show it directly.
+            defaultBrowserLauncher.launch(createDefaultBrowserIntent())
+        } else {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.dialog_default_browser_title)
+                .setMessage(R.string.dialog_default_browser_message)
+                .setPositiveButton(R.string.dialog_default_browser_positive) { _, _ ->
+                    startActivity(createDefaultBrowserIntent())
+                }
+                .setNegativeButton(R.string.dialog_default_browser_negative, null)
+                .show()
         }
     }
 
