@@ -14,7 +14,7 @@
     abiVersions = [ "amr64-v8a" ];
     buildToolsVersions = [ "35.0.0" ];
   };
-  java = pkgs.javaPackages.compiler.temurin-bin.jdk-17;
+  java = pkgs.javaPackages.compiler.temurin-bin.jdk-21;
   android-sdk = androidComposition.androidsdk;
 in pkgs.mkShell {
   buildInpunts = with pkgs; [
