@@ -509,10 +509,11 @@ class UserPreferencesDataStore @Inject constructor(
     )
 
     /**
-     * True once the user has been asked, on first start, to make this app the default browser.
+     * True once the user has declined the prompt, shown on start, to make this app the default
+     * browser. While false, the prompt is shown whenever this app is not the default browser.
      */
-    val defaultBrowserPromptShown: NonNullPreferenceStore<Boolean> = NonNullPreferenceStore(
-        key = booleanPreferencesKey(DEFAULT_BROWSER_PROMPT_SHOWN),
+    val defaultBrowserPromptDeclined: NonNullPreferenceStore<Boolean> = NonNullPreferenceStore(
+        key = booleanPreferencesKey(DEFAULT_BROWSER_PROMPT_DECLINED),
         dataStore = dataStore,
         defaultValue = false
     )
@@ -567,4 +568,4 @@ private const val HOSTS_REMOTE_FILE = "hostsRemoteFile"
 private const val OPEN_AVAILABLE_APPS = "openAvailableApps"
 private const val LIMIT_ACTIVE_TABS = "limitActiveTabs"
 private const val BROWSER_ICON = "browserIcon"
-private const val DEFAULT_BROWSER_PROMPT_SHOWN = "defaultBrowserPromptShown"
+private const val DEFAULT_BROWSER_PROMPT_DECLINED = "defaultBrowserPromptDeclined"

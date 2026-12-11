@@ -51,7 +51,11 @@ abstract class BrowserActivity : ThemableActivity(), BrowserContract.View {
 
     private val defaultBrowserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) { }
+    ) {
+        if (it.resultCode != RESULT_OK) {
+            onDefaultBrowserPromptDeclined()
+        }
+    }
 
     @Inject
     internal lateinit var userPreferencesDataStore: UserPreferencesDataStore
@@ -132,14 +136,13 @@ abstract class BrowserActivity : ThemableActivity(), BrowserContract.View {
     }
 
     /**
-     * Asks the user, once on first start, to make this app the default browser.
+     * Asks the user to make this app the default browser, unless it already is or the user has
+     * declined before. Accepting and later choosing another browser makes the prompt show again.
      */
     private suspend fun maybePromptForDefaultBrowser() {
-        val promptShown = userPreferencesDataStore.defaultBrowserPromptShown
-        if (promptShown.get() || isDefaultBrowser()) {
+        if (userPreferencesDataStore.defaultBrowserPromptDeclined.get() || isDefaultBrowser()) {
             return
         }
-        promptShown.set(true)
         if (canRequestBrowserRole()) {
             // The system role dialog already explains the choice, so show it directly.
             defaultBrowserLauncher.launch(createDefaultBrowserIntent())
@@ -150,9 +153,16 @@ abstract class BrowserActivity : ThemableActivity(), BrowserContract.View {
                 .setPositiveButton(R.string.dialog_default_browser_positive) { _, _ ->
                     startActivity(createDefaultBrowserIntent())
                 }
-                .setNegativeButton(R.string.dialog_default_browser_negative, null)
+                .setNegativeButton(R.string.dialog_default_browser_negative) { _, _ ->
+                    onDefaultBrowserPromptDeclined()
+                }
+                .setOnCancelListener { onDefaultBrowserPromptDeclined() }
                 .show()
         }
+    }
+
+    private fun onDefaultBrowserPromptDeclined() {
+        lifecycleScope.launch { userPreferencesDataStore.defaultBrowserPromptDeclined.set(true) }
     }
 
     @SuppressLint("StateFlowValueCalledInComposition")
