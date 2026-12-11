@@ -67,3 +67,13 @@
 
 -dontwarn androidx.window.extensions.**
 -dontwarn androidx.window.sidecar.**
+
+# Mezzanine's generated mezzanineInternal() picks an implementation by matching the requested
+# interface's canonical name against string literals, so these @FileStream interfaces must not be
+# renamed or merged. The annotation has SOURCE retention, so it can't be used to match them here.
+-keepnames interface acr.browser.lightning.js.InvertPage
+-keepnames interface acr.browser.lightning.js.ThemeColor
+-keepnames interface acr.browser.lightning.js.TextReflow
+-keepnames interface acr.browser.lightning.html.ListPageReader
+-keepnames interface acr.browser.lightning.html.bookmark.BookmarkPageReader
+-keepnames interface acr.browser.lightning.html.homepage.HomePageReader
